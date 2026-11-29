@@ -4,6 +4,12 @@ A browser-based practice exam simulator for the **Claude Certified Architect –
 
 > **Disclaimer:** This is an unofficial study tool. It is not affiliated with, endorsed by, or sponsored by Anthropic. Questions are practice material and do not reproduce real exam content.
 
+<p align="center">
+    <a href="https://react.dev/"><img src="https://img.shields.io/badge/react-%3E%3D18-brightgreen" alt="react.dev"></a>
+    <a href="https://pnpm.io/"><img alt="pnpm" src="https://img.shields.io/badge/pnpm-%3E%3D12-yellow"></a>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License"></a>
+</p>
+
 ## Demo
 
 <video src="docs/videos/ccar-exam-simulator-demo.mp4" controls muted width="100%"></video>
