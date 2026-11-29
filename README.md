@@ -4,9 +4,11 @@ A browser-based practice exam simulator for the **Claude Certified Architect –
 
 > **Disclaimer:** This is an unofficial study tool. It is not affiliated with, endorsed by, or sponsored by Anthropic. Questions are practice material and do not reproduce real exam content.
 
-## Screenshots
+## Demo
 
-_Screenshots to be added (home, test in progress, results). Place images in `docs/screenshots/` and reference them here._
+<video src="docs/videos/ccar-exam-simulator-demo.mp4" controls muted width="100%"></video>
+
+[▶ Watch the 30-second demo](docs/videos/ccar-exam-simulator-demo.mp4)
 
 ## Why this project was created
 
@@ -90,6 +92,7 @@ python3 .claude/skills/ccar-questions-bank/scripts/validate_questions.py <file.j
 │   ├── bank-of-questions.json       the question bank
 │   └── questions-answers-review.md  adversarial review log
 ├── docs/
+│   ├── videos/          demo video shown in this README
 │   ├── exam-guide.md      exam scope (domains and task statements)
 │   ├── design-tokens.md   colors, spacing and component states
 │   ├── specs.md           additional specifications
