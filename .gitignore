@@ -51,3 +51,5 @@ ehthumbs.db
 # Project-specific: not to be committed
 data/exam-guide-conflicts.md
 prompts/
+.vercel
+.env*
