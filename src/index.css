@@ -1,0 +1,93 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Tokens are the contract from docs/design-tokens.md. Components consume them
+   through the Tailwind theme, never as literal hex values. */
+:root {
+  --bg: #F3F2EF;        --surface: #FFFFFF;      --surface-sunken: #F7F5F1;
+  --text: #1D2226;      --text-muted: #56606A;
+  --accent: #0A66C2;    --accent-hover: #004182; --accent-on: #FFFFFF;
+  --tint-selected: #EAF2FB; --tint-hover: #F0EFEC;
+  --border: #E3E1DC;    --border-interactive: #767F88;
+  --success: #1A6B3C;   --danger: #B3261E;       --warning: #A8490A;  --track: #E3E1DC;
+  --correct: #1F7A33;   --correct-on: #FFFFFF;   --correct-tint: #E8F6EA;
+  --incorrect: #b9121b; --incorrect-on: #FFFFFF; --incorrect-tint: #FBEAEA;
+  --shadow-1: 0 1px 2px rgb(0 0 0 / .06), 0 1px 3px rgb(0 0 0 / .04);
+  --shadow-2: 0 2px 8px rgb(0 0 0 / .08);
+
+  --text-xs: .75rem; --text-sm: .875rem; --text-base: 1rem;
+  --text-lg: 1.125rem; --text-xl: 1.375rem; --text-2xl: 1.75rem; --text-3xl: 2.25rem;
+  --leading-body: 1.6; --leading-head: 1.25; --measure: 68ch;
+
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px;
+  --sp-5: 24px; --sp-6: 32px; --sp-7: 48px; --sp-8: 64px;
+  --radius-sm: 8px; --radius-md: 12px; --radius-lg: 16px; --radius-pill: 999px;
+}
+
+:root[data-theme='dark'] {
+  --bg: #121417;        --surface: #1B1F23;      --surface-sunken: #22272C;
+  --text: #E8E6E3;      --text-muted: #A7B0BA;
+  --accent: #70B5F9;    --accent-hover: #9CCBFB; --accent-on: #0A1016;
+  --tint-selected: #17293A; --tint-hover: #232930;
+  --border: #2A3138;    --border-interactive: #7D8893;
+  --success: #7BD1A0;   --danger: #F2B8B5;       --warning: #F0B429;  --track: #2A3138;
+  --correct: #45BF55;   --correct-on: #0A1016;   --correct-tint: #132A18;
+  --incorrect: #F2726A; --incorrect-on: #0A1016; --incorrect-tint: #2C1416;
+  --shadow-1: 0 1px 2px rgb(0 0 0 / .5);
+  --shadow-2: 0 2px 10px rgb(0 0 0 / .6);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --bg: #121417;        --surface: #1B1F23;      --surface-sunken: #22272C;
+    --text: #E8E6E3;      --text-muted: #A7B0BA;
+    --accent: #70B5F9;    --accent-hover: #9CCBFB; --accent-on: #0A1016;
+    --tint-selected: #17293A; --tint-hover: #232930;
+    --border: #2A3138;    --border-interactive: #7D8893;
+    --success: #7BD1A0;   --danger: #F2B8B5;       --warning: #F0B429;  --track: #2A3138;
+  --correct: #45BF55;   --correct-on: #0A1016;   --correct-tint: #132A18;
+  --incorrect: #F2726A; --incorrect-on: #0A1016; --incorrect-tint: #2C1416;
+    --shadow-1: 0 1px 2px rgb(0 0 0 / .5);
+    --shadow-2: 0 2px 10px rgb(0 0 0 / .6);
+  }
+}
+
+@layer base {
+  html { color-scheme: light dark; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: Inter, system-ui, sans-serif;
+    line-height: var(--leading-body);
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3 { line-height: var(--leading-head); font-weight: 600; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+}
+
+@layer utilities {
+  .tabular { font-variant-numeric: tabular-nums; }
+  .sr-only-focusable:not(:focus) {
+    position: absolute; width: 1px; height: 1px;
+    padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+
+/* History rows stack into cards under 640px. The label comes from data-label
+   so the markup stays a real table, and assistive tech keeps row/column
+   semantics at every width. */
+@media (max-width: 639px) {
+  .history-table td[data-label]::before {
+    content: attr(data-label) ': ';
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+  .history-table tbody tr {
+    padding-block: var(--sp-3);
+  }
+}
