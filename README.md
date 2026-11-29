@@ -12,9 +12,9 @@ A browser-based practice exam simulator for the **Claude Certified Architect –
 
 ## Demo
 
-<video src="docs/videos/ccar-exam-simulator-demo.mp4" controls muted width="100%"></video>
+<video src="https://claude-certified-exam-simulator.vercel.app/ccar-exam-simulator-demo.mp4" controls muted width="100%"></video>
 
-[▶ Watch the 30-second demo](docs/videos/ccar-exam-simulator-demo.mp4)
+[▶ Watch the 30-second demo](https://claude-certified-exam-simulator.vercel.app/ccar-exam-simulator-demo.mp4)
 
 ## Why this project was created
 
@@ -93,12 +93,11 @@ python3 .claude/skills/ccar-questions-bank/scripts/validate_questions.py <file.j
 │   ├── screens/        HomeScreen, TestScreen, ResultsScreen, HistoryScreen
 │   ├── data/           loadBank.ts: the only source of question content
 │   └── lib/            storage, shuffle, letters, time, theme
-├── public/             app icons (favicon.svg, favicon.ico, apple-touch-icon.png)
+├── public/             app icons and the demo video (served as static files)
 ├── data/
 │   ├── bank-of-questions.json       the question bank
 │   └── questions-answers-review.md  adversarial review log
 ├── docs/
-│   ├── videos/          demo video shown in this README
 │   ├── exam-guide.md      exam scope (domains and task statements)
 │   ├── design-tokens.md   colors, spacing and component states
 │   ├── specs.md           additional specifications
