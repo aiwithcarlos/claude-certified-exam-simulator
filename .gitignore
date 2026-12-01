@@ -32,6 +32,7 @@ secrets.*
 # Local Claude Code settings (personal, machine-specific)
 .claude/settings.local.json
 .claude/*.local.*
+.claude/skills.zip
 
 # Editor / IDE
 .vscode/*
