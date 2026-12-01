@@ -119,6 +119,18 @@ describe('session persistence', () => {
     expect(loadResumableSession(bank)).toBeNull();
   });
 
+  it.each([
+    ['a missing item', { items: [null] }],
+    ['an option order with repeats', { items: [{ questionId: 'q1', optionOrder: ['A', 'A', 'A', 'A'] }], currentIndex: 0 }],
+    ['an answer that is not a list', { answers: { q1: 'C' } }],
+    ['an answer naming no option', { answers: { q1: ['Z'] } }],
+    ['a slide number out of range', { currentIndex: 5 }],
+    ['an unknown mode', { mode: 'cheat' }],
+  ])('rejects a tampered session with %s', (_label, over) => {
+    localStorage.setItem(SESSION_KEY, JSON.stringify({ ...session(), ...over }));
+    expect(loadResumableSession(bank)).toBeNull();
+  });
+
   it('clears on demand', () => {
     saveSession(session());
     clearSession();
@@ -135,6 +147,14 @@ describe('history persistence', () => {
   it('drops malformed entries but keeps the good ones', () => {
     localStorage.setItem(HISTORY_KEY, JSON.stringify([entry(), { id: 'junk' }, null, 7]));
     expect(loadHistory()).toHaveLength(1);
+  });
+
+  it('drops entries with wrongly typed fields', () => {
+    localStorage.setItem(
+      HISTORY_KEY,
+      JSON.stringify([entry({ id: 'ok' }), { ...entry(), correct: {} }, { ...entry(), elapsedMs: null }]),
+    );
+    expect(loadHistory().map((e) => e.id)).toEqual(['ok']);
   });
 
   it('returns an empty list when nothing is stored', () => {

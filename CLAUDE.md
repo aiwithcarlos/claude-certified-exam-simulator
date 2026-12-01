@@ -37,6 +37,12 @@ It's built for a single 10-question single-domain batch; running it against the 
 
 The bank holds multiple-choice items (`correctOptionId`, options A–D) and multiple-response items (`responseType: "multiple"`, `correctOptionIds`, options A–E). `loadBank.ts` normalizes both to `correctOptionIds: OptionId[]`, and answers are always lists. Selection and scoring rules live in `src/lib/answers.ts`; multiple-response scoring is all or nothing.
 
+### Security headers
+
+`vercel.json` sets a strict Content-Security-Policy that allows only same-origin resources. Adding any external script, style, font, image or API call requires a matching CSP change; prefer self-hosting (as with Inter via `@fontsource/inter`). `'wasm-unsafe-eval'` and `connect-src data:` exist for PDF export. `pnpm dev` and `pnpm preview` do not send these headers, so verify such changes on a Vercel preview deployment.
+
+`pnpm-workspace.yaml` refuses package versions younger than 3 days; don't bypass it to get a newer release.
+
 ### State machine, not routing
 
 There's no router. `App.tsx` switches on `machine.phase` (`idle → in-progress → finished → idle`), driven by the reducer in `src/features/test/useTestMachine.ts`. All transitions are actions on that reducer (`START`, `ANSWER`, `NEXT`/`PREV`, `CHECK`, `PAUSE`/`UNPAUSE`, `FINISH`, `RESUME`, `RESTART`) — add new session behavior there, not as ad hoc state in components.
@@ -53,7 +59,7 @@ Do not thread `optionOrder` into scoring, storage, or the answer map — that's 
 
 Two localStorage keys: `ccarf:session` (in-progress only; cleared on finish) and `ccarf:history` (append-only). Both are schema-versioned (`SESSION_SCHEMA_VERSION`, `HISTORY_SCHEMA_VERSION`) and every read/write is try/catch-wrapped — localStorage throws in private mode, blocked site data, and some webviews, and that must degrade to "no history, no resume," never a crash.
 
-`loadResumableSession` additionally refuses to resume into a session whose question ids no longer exist in the current bank (bank edits are frequent — see the content pipeline below), and wipes the dead key rather than re-offering it.
+`loadResumableSession` additionally refuses to resume into a session whose question ids no longer exist in the current bank (bank edits are frequent — see the content pipeline below), and wipes the dead key rather than re-offering it. Stored data is treated as untrusted: both loaders validate every field the app reads, and `ErrorBoundary` offers a reset if rendering still fails.
 
 ### Sampling (`src/features/test/sampling.ts`)
 

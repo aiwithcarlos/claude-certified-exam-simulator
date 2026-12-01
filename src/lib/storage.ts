@@ -40,27 +40,59 @@ function remove(key: string): void {
   }
 }
 
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const isCount = (value: unknown): value is number => Number.isFinite(value) && Number(value) >= 0;
+
+const isMode = (value: unknown) => value === 'practice' || value === 'exam';
+
+/**
+ * Stored data is untrusted: it can be hand-edited, truncated or written by an
+ * extension. Anything the app would later read has to be checked here.
+ */
 function isSession(value: unknown): value is TestSession {
-  if (typeof value !== 'object' || value === null) return false;
-  const s = value as Partial<TestSession>;
+  if (!isObject(value)) return false;
+  const { items, answers, currentIndex } = value;
   return (
-    s.schemaVersion === SESSION_SCHEMA_VERSION &&
-    typeof s.id === 'string' &&
-    typeof s.startedAt === 'number' &&
-    typeof s.pausedMs === 'number' &&
-    (s.pausedAt === null || typeof s.pausedAt === 'number') &&
-    Array.isArray(s.items) &&
-    typeof s.answers === 'object' &&
-    s.answers !== null &&
-    typeof s.currentIndex === 'number'
+    value.schemaVersion === SESSION_SCHEMA_VERSION &&
+    typeof value.id === 'string' &&
+    isCount(value.startedAt) &&
+    isCount(value.pausedMs) &&
+    (value.pausedAt === null || isCount(value.pausedAt)) &&
+    isMode(value.mode) &&
+    Array.isArray(items) &&
+    items.every(
+      (item) =>
+        isObject(item) && typeof item.questionId === 'string' && Array.isArray(item.optionOrder),
+    ) &&
+    isObject(answers) &&
+    Object.values(answers).every(Array.isArray) &&
+    Number.isInteger(currentIndex) &&
+    Number(currentIndex) >= 0 &&
+    Number(currentIndex) < items.length
   );
+}
+
+/** Every slide shows each of its question's options once, and answers pick from them. */
+function matchesBank(session: TestSession, bank: readonly Question[]): boolean {
+  const optionsById = new Map(bank.map((q) => [q.id, q.options.map((o) => o.id)]));
+  return session.items.every(({ questionId, optionOrder }) => {
+    const options = optionsById.get(questionId);
+    return (
+      options !== undefined &&
+      optionOrder.length === options.length &&
+      options.every((id) => optionOrder.includes(id)) &&
+      (session.answers[questionId] ?? []).every((id) => options.includes(id))
+    );
+  });
 }
 
 /** v2 stored one letter per answer. Anything else is returned untouched. */
 function migrate(value: unknown): unknown {
   if (typeof value !== 'object' || value === null) return value;
   const s = value as { schemaVersion?: unknown; answers?: unknown };
-  if (s.schemaVersion !== 2 || typeof s.answers !== 'object' || s.answers === null) return value;
+  if (s.schemaVersion !== 2 || !isObject(s.answers)) return value;
   const answers = Object.fromEntries(
     Object.entries(s.answers).map(([id, letter]) => [id, [letter]]),
   );
@@ -76,12 +108,7 @@ export function loadResumableSession(bank: readonly Question[]): TestSession | n
   const stored = migrate(read<unknown>(SESSION_KEY));
   if (!isSession(stored) || stored.status !== 'in-progress') return null;
 
-  const optionCounts = new Map(bank.map((q) => [q.id, q.options.length]));
-  if (!stored.items.every((item) => optionCounts.get(item.questionId) === item.optionOrder?.length)) {
-    clearSession();
-    return null;
-  }
-  if (stored.items.length === 0) {
+  if (!matchesBank(stored, bank)) {
     clearSession();
     return null;
   }
@@ -101,14 +128,12 @@ export function loadHistory(): HistoryEntry[] {
   if (!Array.isArray(stored)) return [];
   return stored
     .filter((e): e is HistoryEntry => {
-      if (typeof e !== 'object' || e === null) return false;
-      const h = e as Partial<HistoryEntry>;
+      if (!isObject(e)) return false;
       return (
-        h.schemaVersion === HISTORY_SCHEMA_VERSION &&
-        typeof h.id === 'string' &&
-        typeof h.finishedAt === 'number' &&
-        typeof h.score === 'number' &&
-        typeof h.total === 'number'
+        e.schemaVersion === HISTORY_SCHEMA_VERSION &&
+        typeof e.id === 'string' &&
+        [e.finishedAt, e.score, e.correct, e.total, e.elapsedMs].every(isCount) &&
+        isMode(e.mode)
       );
     })
     .sort((a, b) => b.finishedAt - a.finishedAt);

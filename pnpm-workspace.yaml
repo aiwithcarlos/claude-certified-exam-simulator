@@ -1,2 +1,12 @@
 allowBuilds:
   esbuild: true
+
+# Supply-chain guards. Most compromised releases are caught within days, so a new
+# version must be at least 3 days old (in minutes) before it can be installed.
+minimumReleaseAge: 4320
+# Refuse a release published with weaker provenance than earlier ones.
+trustPolicy: no-downgrade
+# Transitive dependencies may only come from the registry, never git or tarball URLs.
+blockExoticSubdeps: true
+# Fail the install on any build script not approved under allowBuilds.
+strictDepBuilds: true
