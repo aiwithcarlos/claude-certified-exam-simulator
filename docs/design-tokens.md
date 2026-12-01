@@ -58,6 +58,8 @@ Mirror the dark block under `@media (prefers-color-scheme: dark)` guarded by `:r
 
 `hover` `--tint-hover` · `focus-visible` `--focus-ring` · `selected` **`--tint-selected` + 3px `--accent` left bar + letter chip filled + `font-weight:600` + `✓` glyph** · `disabled` 60% opacity.
 
+`hover` applies only to unselected options, so a selected or revealed option keeps its tint under the pointer. Option rows draw the 3px bar as a 1px border plus a 2px inset shadow and do not animate colour changes; a mixed-width border on the rounded row caused paint glitches in Chromium. Option text stays selectable.
+
 **Selected never relies on colour alone** — the left bar (position), filled chip and check glyph (shape), and weight (typography) each carry it independently.
 
 **Multiple-response questions** use checkboxes with the same option states. Once the required number is selected, the other options are disabled (60% opacity) until one is cleared, and the line under the form reports "1 of 2 selected". Check stays disabled until the selection is complete.

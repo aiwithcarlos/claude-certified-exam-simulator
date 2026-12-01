@@ -11,6 +11,8 @@ Two things sharing one bank of content:
 
 `docs/specs.md` holds additional specifications for this repo. Do not load its contents unless the task at hand specifically requires it or the user asks about it.
 
+**Front-end changes:** when the user asks for a front-end change, improvement, new feature or update (UI, components, screens, styling, interaction), read `docs/front-end-design-rules.md` before editing and follow it. Do not load it otherwise.
+
 ## Commands
 
 ```bash

@@ -14,25 +14,31 @@ interface Props {
   revealed: boolean;
 }
 
-/** Same visual grammar in every state; only the colour role changes. */
+/**
+ * Same visual grammar in every state; only the colour role changes.
+ *
+ * The left bar is an inset shadow on a uniform 1px border, and the row has no
+ * colour transition: a thicker left border on a rounded, animating box left
+ * Chromium painting solid blocks of the border colour over the option.
+ */
 const STATE_STYLES: Record<OptionState, { row: string; chip: string; glyph: string }> = {
   default: {
-    row: 'border-border-interactive',
+    row: 'border-border-interactive bg-surface',
     chip: 'border border-border-interactive text-text-muted',
     glyph: 'invisible',
   },
   selected: {
-    row: 'border-accent bg-tint-selected font-semibold border-l-[3px] pl-[13px]',
+    row: 'border-accent bg-tint-selected font-semibold shadow-[inset_2px_0_0_var(--accent)]',
     chip: 'bg-accent text-accent-on',
     glyph: 'text-accent',
   },
   correct: {
-    row: 'border-correct bg-correct-tint font-semibold border-l-[3px] pl-[13px]',
+    row: 'border-correct bg-correct-tint font-semibold shadow-[inset_2px_0_0_var(--correct)]',
     chip: 'bg-correct text-correct-on',
     glyph: 'text-correct',
   },
   incorrect: {
-    row: 'border-incorrect bg-incorrect-tint font-semibold border-l-[3px] pl-[13px]',
+    row: 'border-incorrect bg-incorrect-tint font-semibold shadow-[inset_2px_0_0_var(--incorrect)]',
     chip: 'bg-incorrect text-incorrect-on',
     glyph: 'text-incorrect',
   },
@@ -90,9 +96,10 @@ export function OptionList({ question, optionOrder, selected, onSelect, revealed
               />
               <span
                 className={[
-                  'flex min-h-12 items-start gap-3 rounded-md border bg-surface p-4 text-left',
-                  'transition-colors',
-                  revealed || blocked ? '' : 'hover:bg-tint-hover',
+                  // No background here: it would override the state tints in the CSS.
+                  'flex min-h-12 items-start gap-3 rounded-md border p-4 text-left',
+                  // Only an unmarked option reacts to hover; a selected one stays blue.
+                  state === 'default' && !revealed && !blocked ? 'hover:bg-tint-hover' : '',
                   'peer-focus-visible:outline peer-focus-visible:outline-[3px]',
                   'peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent',
                   style.row,
