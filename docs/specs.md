@@ -32,11 +32,13 @@ type Question = {
   difficulty: 'easy' | 'medium' | 'hard';
   scenario: string;                      // rendered above question; may be ''
   question: string;
-  options: { id: 'A'|'B'|'C'|'D'; text: string }[];
-  correctOptionId: 'A'|'B'|'C'|'D';
+  options: { id: OptionId; text: string }[];   // A–D, or A–E for multiple-response
+  correctOptionIds: OptionId[];          // 1, or 2–3 for multiple-response (bank JSON: see loadBank.ts)
   explanation: string; sourceHint: string;
   needsHumanVerification: boolean;
 };
+
+type OptionId = 'A'|'B'|'C'|'D'|'E';
 
 type TestSession = {
   id: string; startedAt: number; endedAt: number | null;
@@ -44,9 +46,9 @@ type TestSession = {
   status: 'in-progress' | 'finished';
   items: {
     questionId: string;
-    optionOrder: ('A'|'B'|'C'|'D')[];      // display slot i shows bank option optionOrder[i]
-    selectedOptionId: 'A'|'B'|'C'|'D' | null;   // ALWAYS the bank letter, never the displayed one
+    optionOrder: OptionId[];             // display slot i shows bank option optionOrder[i]
   }[];
+  answers: Record<string, OptionId[]>;   // by question id; ALWAYS bank letters, never displayed ones
   currentIndex: number;
 };
 
@@ -57,6 +59,10 @@ type HistoryEntry = {
   byDomain: Record<Domain, { correct: number; total: number }>;
 };
 ```
+
+**Question mix:** every test is 70% multiple-choice and 30% multiple-response.
+
+**Multiple-response scoring is all or nothing:** a question counts as correct only when the selected set equals `correctOptionIds`. The exam guide does not state a scoring rule, so this is our assumption.
 
 `optionOrder` is persisted per item, so refresh and review re-render the identical ordering.
 

@@ -6,7 +6,7 @@ import { ScenarioBlock } from './ScenarioBlock';
 interface Props {
   question: Question;
   optionOrder: OptionId[];
-  selected: OptionId | undefined;
+  selected: readonly OptionId[];
   onSelect: (bankId: OptionId) => void;
   revealed: boolean;
 }

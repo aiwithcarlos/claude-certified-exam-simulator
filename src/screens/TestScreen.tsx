@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
+import { AnswerFeedback } from '../components/AnswerFeedback';
 import { ProgressIndicator, type ItemStatus } from '../components/ProgressIndicator';
 import { QuestionCard } from '../components/QuestionCard';
 import { Timer } from '../components/Timer';
 import { Button } from '../components/ui/Button';
 import { Modal } from '../components/ui/Modal';
+import { isComplete, isExactMatch, isMultipleResponse } from '../lib/answers';
 import type { OptionId, Question, SessionItem } from '../types';
 
 interface Props {
@@ -12,7 +14,7 @@ interface Props {
   index: number;
   total: number;
   statuses: ItemStatus[];
-  selected: OptionId | undefined;
+  selected: readonly OptionId[];
   isLast: boolean;
   isFirst: boolean;
   elapsedMs: number;
@@ -44,6 +46,9 @@ export function TestScreen(props: Props) {
   }, [question.id]);
 
   const unanswered = props.statuses.filter((s) => s !== 'answered').length;
+  const multiple = isMultipleResponse(question);
+  const required = question.correctOptionIds.length;
+  const complete = isComplete(question, selected);
 
   return (
     <section className="mx-auto max-w-3xl">
@@ -70,7 +75,7 @@ export function TestScreen(props: Props) {
         </p>
       )}
 
-      {/* A form, so Enter on a focused radio submits and advances. */}
+      {/* A form, so Enter on a focused option submits and advances. */}
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -98,7 +103,7 @@ export function TestScreen(props: Props) {
                 type="button"
                 variant="secondary"
                 onClick={props.onCheck}
-                disabled={!selected || props.revealed}
+                disabled={!complete || props.revealed}
               >
                 Check
               </Button>
@@ -110,19 +115,29 @@ export function TestScreen(props: Props) {
 
       <p className="mt-3 text-sm" role="status" aria-live="polite">
         {props.revealed ? (
-          selected === question.correctOptionId ? (
+          isExactMatch(question, selected) ? (
             <span className="font-semibold text-correct">Correct.</span>
           ) : (
             <span className="font-semibold text-incorrect">
-              Not quite — the correct answer is marked in green.
+              Not quite — the correct {multiple ? 'answers are' : 'answer is'} marked in green.
             </span>
           )
-        ) : !selected ? (
+        ) : selected.length === 0 ? (
           <span className="text-text-muted">
+            {multiple && `Select ${required} answers. `}
             You can continue without answering. Skipped questions are marked wrong.
+          </span>
+        ) : multiple ? (
+          <span className="text-text-muted">
+            {selected.length} of {required} selected.{' '}
+            {complete
+              ? 'Clear one to choose a different answer.'
+              : 'An incomplete answer is marked wrong.'}
           </span>
         ) : null}
       </p>
+
+      {props.revealed && <AnswerFeedback question={question} optionOrder={item.optionOrder} />}
 
       <Modal
         open={confirmingDiscard}

@@ -100,8 +100,10 @@ export function ExamPdfDocument({ model }: { model: ExamPdfModel }) {
               {a.question}
             </Text>
             <Text style={styles.answerLine}>
-              <Text style={styles.label}>Correct answer: </Text>
-              {a.correctLetter}
+              <Text style={styles.label}>
+                {a.correctLetters.length > 1 ? 'Correct answers: ' : 'Correct answer: '}
+              </Text>
+              {a.correctLetters.join(', ')}
             </Text>
             <Text>
               <Text style={styles.label}>Explanation: </Text>

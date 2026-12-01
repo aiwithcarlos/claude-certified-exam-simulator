@@ -14,14 +14,19 @@ const q = (id: string, domain: string, correctOptionId: OptionId = 'A'): Questio
     { id: 'C', text: 'c' },
     { id: 'D', text: 'd' },
   ],
-  correctOptionId,
+  correctOptionIds: [correctOptionId],
   explanation: 'A is correct. B no. C no. D no.',
   sourceHint: '',
   needsHumanVerification: false,
 });
 
 const answerAll = (qs: Question[], pick: (q: Question) => OptionId | undefined): AnswerMap =>
-  Object.fromEntries(qs.map((x) => [x.id, pick(x)]).filter(([, v]) => v !== undefined));
+  Object.fromEntries(
+    qs.flatMap((x) => {
+      const letter = pick(x);
+      return letter === undefined ? [] : [[x.id, [letter]]];
+    }),
+  );
 
 describe('toPercent', () => {
   it('matches the brief: 24 of 30 is 80', () => {
@@ -45,6 +50,26 @@ describe('toPercent', () => {
   });
 });
 
+describe('multiple-response scoring', () => {
+  const multi: Question = { ...q('m1', 'D1'), correctOptionIds: ['B', 'D'] };
+  const score = (picked: OptionId[]) => scoreTest([multi], { m1: picked }).correct;
+
+  it('awards the point for exactly the keyed set, whatever its order', () => {
+    expect(score(['B', 'D'])).toBe(1);
+    expect(score(['D', 'B'])).toBe(1);
+  });
+
+  it('gives no partial credit', () => {
+    expect(score(['B'])).toBe(0);
+    expect(score(['A', 'B'])).toBe(0);
+    expect(score(['A', 'B', 'D'])).toBe(0);
+  });
+
+  it('counts a partial answer as wrong but not as unanswered', () => {
+    expect(scoreTest([multi], { m1: ['B'] }).unanswered).toBe(0);
+  });
+});
+
 describe('scoreTest', () => {
   const qs = [q('q1', 'D1'), q('q2', 'D1'), q('q3', 'D2')];
 
@@ -57,20 +82,20 @@ describe('scoreTest', () => {
   });
 
   it('scores 100 when every answer is right', () => {
-    const result = scoreTest(qs, answerAll(qs, (x) => x.correctOptionId));
+    const result = scoreTest(qs, answerAll(qs, (x) => x.correctOptionIds[0]));
     expect(result.score).toBe(100);
     expect(result.correct).toBe(3);
     expect(result.incorrect).toBe(0);
   });
 
   it('rounds a partial score: 1 of 3 is 33', () => {
-    const result = scoreTest(qs, { q1: 'A', q2: 'B', q3: 'C' });
+    const result = scoreTest(qs, { q1: ['A'], q2: ['B'], q3: ['C'] });
     expect(result.score).toBe(33);
     expect(result.correct).toBe(1);
   });
 
   it('counts an unanswered question as incorrect, not as absent', () => {
-    const result = scoreTest(qs, { q1: 'A' });
+    const result = scoreTest(qs, { q1: ['A'] });
     expect(result.correct).toBe(1);
     expect(result.incorrect).toBe(2);
     expect(result.unanswered).toBe(2);
@@ -79,7 +104,7 @@ describe('scoreTest', () => {
   });
 
   it('does not depend on question order', () => {
-    const answers: AnswerMap = { q1: 'A', q2: 'B', q3: 'A' };
+    const answers: AnswerMap = { q1: ['A'], q2: ['B'], q3: ['A'] };
     const forwards = scoreTest(qs, answers);
     const backwards = scoreTest([...qs].reverse(), answers);
     expect(backwards.score).toBe(forwards.score);
@@ -87,7 +112,7 @@ describe('scoreTest', () => {
   });
 
   it('breaks the score down per domain, weakest first', () => {
-    const result = scoreTest(qs, { q1: 'A', q2: 'A', q3: 'B' });
+    const result = scoreTest(qs, { q1: ['A'], q2: ['A'], q3: ['B'] });
     expect(result.byDomain).toEqual([
       { domain: 'D2', correct: 0, total: 1, percent: 0 },
       { domain: 'D1', correct: 2, total: 2, percent: 100 },

@@ -1,5 +1,6 @@
-export type OptionId = 'A' | 'B' | 'C' | 'D';
-export const OPTION_IDS: readonly OptionId[] = ['A', 'B', 'C', 'D'] as const;
+/** E only occurs on multiple-response questions, which have five options. */
+export type OptionId = 'A' | 'B' | 'C' | 'D' | 'E';
+export const OPTION_IDS: readonly OptionId[] = ['A', 'B', 'C', 'D', 'E'] as const;
 
 export type Difficulty = 'easy' | 'medium' | 'hard';
 
@@ -8,7 +9,10 @@ export interface QuestionOption {
   text: string;
 }
 
-/** Shape of one entry in data/bank-of-questions.json. */
+/**
+ * A question as the app uses it. loadBank.ts normalizes the bank's two item
+ * types into this one shape.
+ */
 export interface Question {
   id: string;
   domain: string;
@@ -17,7 +21,8 @@ export interface Question {
   scenario: string;
   question: string;
   options: QuestionOption[];
-  correctOptionId: OptionId;
+  /** One id for multiple-choice, two or three for multiple-response. */
+  correctOptionIds: OptionId[];
   explanation: string;
   sourceHint: string;
   needsHumanVerification: boolean;
@@ -37,13 +42,14 @@ export interface SessionItem {
 
 /**
  * Answers are keyed by question id, never by slide index, so scoring is
- * independent of presentation order. Values are always BANK letters.
+ * independent of presentation order. Values are the selected BANK letters,
+ * sorted; a question with nothing selected has no entry.
  */
-export type AnswerMap = Readonly<Record<string, OptionId | undefined>>;
+export type AnswerMap = Readonly<Record<string, OptionId[] | undefined>>;
 
 export interface TestSession {
   id: string;
-  schemaVersion: 2;
+  schemaVersion: 3;
   startedAt: number;
   endedAt: number | null;
   /** When the clock was stopped, or null while running. */

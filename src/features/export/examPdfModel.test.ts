@@ -26,17 +26,17 @@ describe('buildExamPdfModel', () => {
     expect(model.answers.map((a) => a.number)).toEqual(model.questions.map((q) => q.number));
   });
 
-  it('gives every question four options lettered A to D', () => {
-    for (const q of model.questions) {
-      expect(q.options.map((o) => o.letter)).toEqual(['A', 'B', 'C', 'D']);
+  it('letters every option in bank order, A to D or A to E', () => {
+    for (const [i, q] of model.questions.entries()) {
+      expect(q.options.map((o) => o.letter)).toEqual(QUESTION_BANK[i].options.map((o) => o.id));
       expect(q.options.every((o) => o.text.length > 0)).toBe(true);
     }
   });
 
-  it('keeps bank order, so the printed letter matches correctOptionId', () => {
+  it('keeps bank order, so the printed letters match correctOptionIds', () => {
     QUESTION_BANK.forEach((source, i) => {
       expect(model.questions[i].options.map((o) => o.text)).toEqual(source.options.map((o) => o.text));
-      expect(model.answers[i].correctLetter).toBe(source.correctOptionId);
+      expect(model.answers[i].correctLetters).toEqual(source.correctOptionIds);
     });
   });
 

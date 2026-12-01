@@ -22,7 +22,7 @@ const question = (id: string): Question => ({
     { id: 'C', text: 'c' },
     { id: 'D', text: 'd' },
   ],
-  correctOptionId: 'A',
+  correctOptionIds: ['A'],
   explanation: 'A B C D',
   sourceHint: '',
   needsHumanVerification: false,
@@ -32,7 +32,7 @@ const bank = [question('q1'), question('q2')];
 
 const session = (over: Partial<TestSession> = {}): TestSession => ({
   id: 's1',
-  schemaVersion: 2,
+  schemaVersion: 3,
   startedAt: 1_000,
   endedAt: null,
   pausedAt: null,
@@ -44,7 +44,7 @@ const session = (over: Partial<TestSession> = {}): TestSession => ({
     { questionId: 'q1', optionOrder: ['C', 'A', 'D', 'B'] },
     { questionId: 'q2', optionOrder: ['A', 'B', 'C', 'D'] },
   ],
-  answers: { q1: 'C' },
+  answers: { q1: ['C'] },
   currentIndex: 1,
   ...over,
 });
@@ -90,6 +90,21 @@ describe('session persistence', () => {
     void pausedMs;
     localStorage.setItem(SESSION_KEY, JSON.stringify(v1));
     expect(loadResumableSession(bank)).toBeNull();
+  });
+
+  it('migrates a v2 session, wrapping each single answer in a list', () => {
+    localStorage.setItem(
+      SESSION_KEY,
+      JSON.stringify({ ...session(), schemaVersion: 2, answers: { q1: 'C' } }),
+    );
+    expect(loadResumableSession(bank)).toEqual(session());
+  });
+
+  it('does not resume when a question has gained or lost options', () => {
+    saveSession(session());
+    const changed = question('q1');
+    changed.options = [...changed.options, { id: 'E', text: 'e' }];
+    expect(loadResumableSession([changed, question('q2')])).toBeNull();
   });
 
   it('round-trips an accumulated pause', () => {

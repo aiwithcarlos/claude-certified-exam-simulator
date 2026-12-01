@@ -1,3 +1,4 @@
+import { isExactMatch } from '../../lib/answers';
 import type { AnswerMap, DomainScore, Question, ScoreResult } from '../../types';
 
 /**
@@ -10,7 +11,7 @@ export function toPercent(correct: number, total: number): number {
 }
 
 export function isCorrect(question: Question, answers: AnswerMap): boolean {
-  return answers[question.id] === question.correctOptionId;
+  return isExactMatch(question, answers[question.id]);
 }
 
 /**
@@ -18,8 +19,9 @@ export function isCorrect(question: Question, answers: AnswerMap): boolean {
  * returns the whole result, including the per-domain breakdown.
  *
  * Deliberately knows nothing about slide order, option shuffling or React:
- * `answers` holds BANK letters, which is what `correctOptionId` is in.
- * Unanswered questions count as incorrect.
+ * `answers` holds BANK letters, which is what `correctOptionIds` is in.
+ * Unanswered questions count as incorrect, as do partly right multiple-response
+ * answers: each question is worth one point, all or nothing.
  */
 export function scoreTest(questions: readonly Question[], answers: AnswerMap): ScoreResult {
   let correct = 0;
@@ -28,7 +30,7 @@ export function scoreTest(questions: readonly Question[], answers: AnswerMap): S
 
   for (const q of questions) {
     const given = answers[q.id];
-    const hit = given === q.correctOptionId;
+    const hit = isCorrect(q, answers);
     if (given === undefined) unanswered += 1;
     if (hit) correct += 1;
 

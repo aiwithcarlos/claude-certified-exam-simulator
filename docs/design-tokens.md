@@ -60,16 +60,22 @@ Mirror the dark block under `@media (prefers-color-scheme: dark)` guarded by `:r
 
 **Selected never relies on colour alone** — the left bar (position), filled chip and check glyph (shape), and weight (typography) each carry it independently.
 
+**Multiple-response questions** use checkboxes with the same option states. Once the required number is selected, the other options are disabled (60% opacity) until one is cleared, and the line under the form reports "1 of 2 selected". Check stays disabled until the selection is complete.
+
 ## Checking a selected answer (practice mode)
 
 Pressing **Check** reveals the verdict in place. The revealed states reuse the selected state's grammar exactly — same tint, same 3px left bar, same filled letter chip, same weight — and change only the colour role and the glyph.
 
 | State | Applies to | Role colour | Glyph |
 |---|---|---|---|
-| `correct` | the right option, always marked once revealed | `--correct` / `--correct-tint` / `--correct-on` | `✓` |
-| `incorrect` | the learner's option, only when it is wrong | `--incorrect` / `--incorrect-tint` / `--incorrect-on` | `✗` |
+| `correct` | every right option, always marked once revealed | `--correct` / `--correct-tint` / `--correct-on` | `✓` |
+| `incorrect` | each of the learner's picks that is wrong | `--incorrect` / `--incorrect-tint` / `--incorrect-on` | `✗` |
 
 Rules: nothing green or red renders before Check is pressed; the options lock on reveal, so a verdict cannot be used to change the answer; changing the answer beforehand clears any verdict; and **Check is never rendered in exam mode**.
+
+Below the verdict sentence, an **answer feedback box** shows `Explanation:` and `Source:` (the question's `sourceHint`), separated by a blank line. It borrows the selected state's blue (`--accent` border with 3px left bar, `--tint-selected` fill). Web addresses in the source are underlined `--accent` links that open in a new tab. Option letters in the explanation are remapped to the displayed order.
+
+**Review answers** (results screen) lists each question as a card: number and verdict, domain, scenario, question, the four options in their revealed states (green for the correct one, red for a wrong pick), the correct and chosen letters, then the same answer feedback box.
 
 The glyph differs by shape (`✓` vs `✗`), a verdict sentence is announced in a live region, and each marked option carries sr-only text ("Correct answer", "Your answer, incorrect"), so the verdict never rests on colour alone.
 

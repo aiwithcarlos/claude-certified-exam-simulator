@@ -20,7 +20,8 @@ export interface PdfQuestion {
 export interface PdfAnswer {
   number: number;
   question: string;
-  correctLetter: string;
+  /** More than one for a multiple-response question. */
+  correctLetters: string[];
   explanation: string;
 }
 
@@ -38,7 +39,7 @@ export interface ExamPdfModel {
  * component holds layout only and the content is unit-testable.
  *
  * Options are NOT shuffled here. The export is a static study document, and
- * keeping bank order means the printed letters match `correctOptionId`
+ * keeping bank order means the printed letters match `correctOptionIds`
  * directly, with no remapping to get wrong.
  */
 export function buildExamPdfModel(bank: readonly Question[], generatedAt: Date = new Date()): ExamPdfModel {
@@ -54,7 +55,7 @@ export function buildExamPdfModel(bank: readonly Question[], generatedAt: Date =
   const answers: PdfAnswer[] = bank.map((q, i) => ({
     number: i + 1,
     question: q.question,
-    correctLetter: q.correctOptionId,
+    correctLetters: [...q.correctOptionIds],
     explanation: q.explanation,
   }));
 

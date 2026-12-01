@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useReducer, useState } from 'react';
 import type { OptionId, Question, ScoreResult, TestLength, TestMode, TestSession } from '../../types';
-import { buildItems, sampleQuestions } from './sampling';
+import { buildItems, multipleResponseTarget, sampleQuestions } from './sampling';
 import { scoreTest } from './scoring';
+import { isComplete, isMultipleResponse, nextSelection } from '../../lib/answers';
 import { clearSession, loadResumableSession, saveSession } from '../../lib/storage';
 import type { ItemStatus } from '../../components/ProgressIndicator';
 
@@ -35,7 +36,21 @@ type Action =
   | { type: 'RESUME'; session: TestSession; questions: Question[] }
   | { type: 'RESTART' };
 
+const NO_SELECTION: OptionId[] = [];
+
 const initial: State = { phase: 'idle', session: null, questions: [], result: null, notice: null, checked: {} };
+
+/** Says so whenever the bank cannot supply the test that was asked for. */
+function sampleNotice(bankSize: number, questions: Question[], requested: number): string | null {
+  if (questions.length < requested) {
+    return `The bank holds ${bankSize} questions, so this test uses all ${questions.length} rather than ${requested}.`;
+  }
+  const multiple = questions.filter(isMultipleResponse).length;
+  const wanted = multipleResponseTarget(requested);
+  return multiple === wanted
+    ? null
+    : `The bank cannot fill the usual mix, so this test has ${multiple} multiple-response questions rather than ${wanted}.`;
+}
 
 function reducer(state: State, action: Action): State {
   switch (action.type) {
@@ -43,7 +58,7 @@ function reducer(state: State, action: Action): State {
       const questions = sampleQuestions(action.bank, action.length);
       const session: TestSession = {
         id: crypto.randomUUID(),
-        schemaVersion: 2,
+        schemaVersion: 3,
         startedAt: Date.now(),
         endedAt: null,
         pausedAt: null,
@@ -61,17 +76,19 @@ function reducer(state: State, action: Action): State {
         questions,
         result: null,
         checked: {},
-        notice:
-          questions.length < action.length
-            ? `The bank holds ${action.bank.length} questions, so this test uses all ${questions.length} rather than ${action.length}.`
-            : null,
+        notice: sampleNotice(action.bank.length, questions, action.length),
       };
     }
 
     case 'ANSWER': {
       if (state.phase !== 'in-progress' || !state.session) return state;
+      const question = state.questions.find((q) => q.id === action.questionId);
+      if (!question) return state;
       // Keyed by question id, so scoring never depends on slide order.
-      const answers = { ...state.session.answers, [action.questionId]: action.optionId };
+      const { [action.questionId]: previous = [], ...others } = state.session.answers;
+      const selection = nextSelection(question, previous, action.optionId);
+      // Deselecting everything leaves the question unanswered, not answered with nothing.
+      const answers = selection.length > 0 ? { ...others, [action.questionId]: selection } : others;
       // Changing the answer invalidates any feedback already shown for it.
       const { [action.questionId]: _cleared, ...checked } = state.checked;
       void _cleared;
@@ -94,7 +111,10 @@ function reducer(state: State, action: Action): State {
       // Exam mode never reveals answers mid-test.
       if (state.session.mode === 'exam') return state;
       const item = state.session.items[state.session.currentIndex];
-      if (!item || state.session.answers[item.questionId] === undefined) return state;
+      const question = state.questions[state.session.currentIndex];
+      if (!item || !question || !isComplete(question, state.session.answers[item.questionId])) {
+        return state;
+      }
       return { ...state, checked: { ...state.checked, [item.questionId]: true } };
     }
 
@@ -220,24 +240,21 @@ export function useTestMachine(bank: readonly Question[]) {
   const index = session?.currentIndex ?? 0;
   const item = session?.items[index];
   const question = state.questions[index];
-  const selected = item ? session?.answers[item.questionId] : undefined;
+  const selected = (item && session?.answers[item.questionId]) || NO_SELECTION;
   const isLast = session ? index === session.items.length - 1 : false;
   const revealed = item ? state.checked[item.questionId] === true : false;
   /** Check is a practice-mode study aid; exam mode never offers it. */
   const canCheck = session?.mode === 'practice';
-  const answeredCount = useMemo(
-    () => (session ? Object.keys(session.answers).length : 0),
-    [session],
-  );
-
   /** answered | skipped (passed over, still blank) | unseen. */
   const statuses = useMemo<ItemStatus[]>(() => {
     if (!session) return [];
     return session.items.map((item, i) => {
-      if (session.answers[item.questionId] !== undefined) return 'answered';
+      // A half-filled multiple-response question is not answered yet.
+      const question = state.questions[i];
+      if (question && isComplete(question, session.answers[item.questionId])) return 'answered';
       return i < session.currentIndex ? 'skipped' : 'unseen';
     });
-  }, [session]);
+  }, [session, state.questions]);
 
   return {
     phase,
@@ -255,7 +272,6 @@ export function useTestMachine(bank: readonly Question[]) {
     isLast,
     revealed,
     canCheck,
-    answeredCount,
     statuses,
     isPaused,
     elapsedMs,

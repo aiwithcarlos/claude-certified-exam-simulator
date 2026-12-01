@@ -2,8 +2,11 @@ import type { HistoryEntry, Question, TestSession } from '../types';
 
 export const SESSION_KEY = 'ccarf:session';
 export const HISTORY_KEY = 'ccarf:history';
-/** Bumped to 2 when pause state was added; a v1 session cannot be resumed. */
-export const SESSION_SCHEMA_VERSION = 2;
+/**
+ * 2 added pause state (a v1 session cannot be resumed). 3 made each answer a
+ * list of letters; v2 sessions are migrated on load.
+ */
+export const SESSION_SCHEMA_VERSION = 3;
 /** History entries are unaffected by session changes, so they stay at 1. */
 export const HISTORY_SCHEMA_VERSION = 1;
 
@@ -53,17 +56,28 @@ function isSession(value: unknown): value is TestSession {
   );
 }
 
+/** v2 stored one letter per answer. Anything else is returned untouched. */
+function migrate(value: unknown): unknown {
+  if (typeof value !== 'object' || value === null) return value;
+  const s = value as { schemaVersion?: unknown; answers?: unknown };
+  if (s.schemaVersion !== 2 || typeof s.answers !== 'object' || s.answers === null) return value;
+  const answers = Object.fromEntries(
+    Object.entries(s.answers).map(([id, letter]) => [id, [letter]]),
+  );
+  return { ...s, schemaVersion: SESSION_SCHEMA_VERSION, answers };
+}
+
 /**
  * Returns the stored session only if it is in progress AND every question it
- * refers to is still in the bank. A bank edit between sessions would otherwise
- * resume into a slide with no content.
+ * refers to is still in the bank with the same options. A bank edit between
+ * sessions would otherwise resume into a slide with missing content.
  */
 export function loadResumableSession(bank: readonly Question[]): TestSession | null {
-  const stored = read<unknown>(SESSION_KEY);
+  const stored = migrate(read<unknown>(SESSION_KEY));
   if (!isSession(stored) || stored.status !== 'in-progress') return null;
 
-  const known = new Set(bank.map((q) => q.id));
-  if (!stored.items.every((item) => known.has(item.questionId))) {
+  const optionCounts = new Map(bank.map((q) => [q.id, q.options.length]));
+  if (!stored.items.every((item) => optionCounts.get(item.questionId) === item.optionOrder?.length)) {
     clearSession();
     return null;
   }

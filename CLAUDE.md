@@ -33,6 +33,10 @@ It's built for a single 10-question single-domain batch; running it against the 
 
 ## App architecture
 
+### Question types
+
+The bank holds multiple-choice items (`correctOptionId`, options A–D) and multiple-response items (`responseType: "multiple"`, `correctOptionIds`, options A–E). `loadBank.ts` normalizes both to `correctOptionIds: OptionId[]`, and answers are always lists. Selection and scoring rules live in `src/lib/answers.ts`; multiple-response scoring is all or nothing.
+
 ### State machine, not routing
 
 There's no router. `App.tsx` switches on `machine.phase` (`idle → in-progress → finished → idle`), driven by the reducer in `src/features/test/useTestMachine.ts`. All transitions are actions on that reducer (`START`, `ANSWER`, `NEXT`/`PREV`, `CHECK`, `PAUSE`/`UNPAUSE`, `FINISH`, `RESUME`, `RESTART`) — add new session behavior there, not as ad hoc state in components.
@@ -41,7 +45,7 @@ Elapsed/remaining time is always **derived** from `startedAt` + wall clock + `pa
 
 ### The bank-letter / display-order split (critical invariant)
 
-Every question's `correctOptionId`, `answers` map, and explanation prose are keyed by the **bank's own A–D letters**. `SessionItem.optionOrder` is a *separate*, per-session shuffled array that only controls what's rendered in which slot. Scoring (`scoring.ts`), persistence, and history all operate purely in bank letters and know nothing about shuffling or React. Only the render layer (`QuestionCard`/`OptionList`) remaps bank letter → display position.
+Every question's `correctOptionIds`, `answers` map, and explanation prose are keyed by the **bank's own A–E letters**. `SessionItem.optionOrder` is a *separate*, per-session shuffled array that only controls what's rendered in which slot. Scoring (`scoring.ts`), persistence, and history all operate purely in bank letters and know nothing about shuffling or React. Only the render layer (`QuestionCard`/`OptionList`) remaps bank letter → display position.
 
 Do not thread `optionOrder` into scoring, storage, or the answer map — that's exactly the bug this split exists to prevent, since every question's explanation text hardcodes letters like "A is weaker because…".
 
@@ -53,7 +57,7 @@ Two localStorage keys: `ccarf:session` (in-progress only; cleared on finish) and
 
 ### Sampling (`src/features/test/sampling.ts`)
 
-`sampleQuestions` is domain-stratified (largest-remainder allocation + shuffled top-up) so a 30-question test still covers all five domains proportionally. If the bank is smaller than requested, it returns everything and `useTestMachine` surfaces an inline notice — it never silently serves fewer questions without saying so.
+`sampleQuestions` makes every test 70% multiple-choice and 30% multiple-response (9 of 30, 18 of 60) and is domain-stratified (largest-remainder allocation) so a 30-question test still covers all five domains proportionally. If one type runs short, the other fills in and a notice says so. If the bank is smaller than requested, it returns everything and `useTestMachine` surfaces an inline notice — it never silently serves fewer questions without saying so.
 
 ### PDF export (`src/features/export/`)
 
@@ -82,7 +86,7 @@ src/
 
 ## Content pipeline (question bank generation)
 
-`data/bank-of-questions.json` (currently 109 questions, `arch-001`–`arch-109` style ids across 5 domains) is produced by the `ccar-questions-bank` skill (`.claude/skills/ccar-questions-bank/SKILL.md`), not written by hand. When asked to add/regenerate exam questions, invoke that skill rather than hand-authoring JSON.
+`data/bank-of-questions.json` (`arch-001`-style ids across 5 domains) is produced by the `ccar-questions-bank` skill (`.claude/skills/ccar-questions-bank/SKILL.md`), not written by hand. When asked to add/regenerate exam questions, invoke that skill rather than hand-authoring JSON.
 
 Two sources of truth with **different jurisdictions** — this split is the whole point of the pipeline:
 - `docs/exam-guide.md` (and `guidelines.txt`, the raw domain objectives it's derived from) is authoritative for **scope**: which 5 domains exist, their task statements, what's in bounds. It is *not* trusted for product specifics (API fields, CLI flags, limits) — those drift and go stale between revisions.

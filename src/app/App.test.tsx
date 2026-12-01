@@ -3,6 +3,14 @@ import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { App } from './App';
 
+// These flows drive radio buttons, and sampling is random, so they run against
+// the multiple-choice questions only. App.multiple.test.tsx covers the rest.
+vi.mock('../data/loadBank', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../data/loadBank')>();
+  const QUESTION_BANK = actual.QUESTION_BANK.filter((q) => q.correctOptionIds.length === 1);
+  return { ...actual, QUESTION_BANK, BANK_SIZE: QUESTION_BANK.length };
+});
+
 beforeEach(() => {
   localStorage.clear();
   document.documentElement.removeAttribute('data-theme');
@@ -20,6 +28,9 @@ const completeTest = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.click(optionRadios()[0]);
   await user.click(screen.getByRole('button', { name: /finish the test/i }));
 };
+
+/** The line under the form. This single-choice bank also shows a mix notice. */
+const verdict = () => screen.getAllByRole('status').at(-1)!;
 
 const startTest = async (user: ReturnType<typeof userEvent.setup>) => {
   render(<App />);
@@ -106,8 +117,7 @@ describe('core test flow', () => {
   it('shows "Finish the test" on the last slide and then the score', async () => {
     const user = userEvent.setup();
     render(<App />);
-    // A 60-question request against a 109-question bank still needs 60 slides,
-    // so drive the short test to the end instead.
+    // A 60-question test still needs 60 slides, so drive the short one to the end.
     await user.click(screen.getByRole('button', { name: /start test/i }));
 
     for (let i = 0; i < 29; i += 1) {
@@ -148,7 +158,7 @@ describe('core test flow', () => {
     await user.click(screen.getByRole('radio', { name: /full simulation/i }));
     await user.click(screen.getByRole('button', { name: /start test/i }));
 
-    // Bank holds 109, so a 60-question test is satisfiable in full.
+    // The bank holds over 60, so a 60-question test is satisfiable in full.
     expect(screen.getByText(/question 1 of 60/i)).toBeInTheDocument();
     expect(within(screen.getByRole('progressbar')).queryByText(/./)).toBeNull();
   });
@@ -346,6 +356,27 @@ describe('discarding a test', () => {
   });
 });
 
+describe('reviewing answers', () => {
+  it('lists every question with its options, verdict and feedback', async () => {
+    const user = userEvent.setup();
+    await startTest(user);
+    await user.click(optionRadios()[0]);
+    await user.click(screen.getByRole('button', { name: /^discard$/i }));
+    await user.click(screen.getByRole('button', { name: /discard and see results/i }));
+    await user.click(screen.getByRole('button', { name: /review answers/i }));
+
+    expect(screen.getAllByRole('heading', { name: /^.?\s*question \d+:/i })).toHaveLength(30);
+    expect(
+      screen.getByRole('heading', { name: /question 1: (correct|incorrect)/i }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /question 2: not answered/i })).toBeInTheDocument();
+    expect(optionRadios()).toHaveLength(120);
+    expect(screen.getAllByRole('group', { name: /answer feedback/i })).toHaveLength(30);
+    expect(screen.getByText(/correct answer: [A-D]\. you chose: A/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/you didn't choose an answer/i)).toHaveLength(29);
+  });
+});
+
 describe('dark mode', () => {
   it('defaults to following the system and sets no attribute', () => {
     render(<App />);
@@ -493,7 +524,7 @@ describe('checking an answer', () => {
     await user.click(screen.getByRole('button', { name: /^check$/i }));
 
     // Either verdict is valid - which option is right depends on the shuffle.
-    const status = screen.getByRole('status');
+    const status = verdict();
     expect(status.textContent).toMatch(/correct\.|not quite/i);
 
     // Exactly one option is announced as the correct answer.
@@ -503,6 +534,23 @@ describe('checking an answer', () => {
     });
     expect(labelled).toHaveLength(1);
     expect(correctRadio()).toBeTruthy();
+  });
+
+  it('shows the explanation and source only after Check', async () => {
+    const user = userEvent.setup();
+    await startPractice(user);
+    await user.click(optionRadios()[0]);
+    const feedback = () => screen.queryByRole('group', { name: /answer feedback/i });
+    expect(feedback()).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /^check$/i }));
+
+    const box = within(screen.getByRole('group', { name: /answer feedback/i }));
+    expect(box.getByRole('heading', { name: 'Explanation:' })).toBeInTheDocument();
+    expect(box.getByRole('heading', { name: 'Source:' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /next question/i }));
+    expect(feedback()).not.toBeInTheDocument();
   });
 
   it('locks the options once the answer is revealed', async () => {
@@ -523,7 +571,7 @@ describe('checking an answer', () => {
     await user.click(screen.getByRole('button', { name: /next question/i }));
 
     // Back to the unanswered hint, not a stale verdict.
-    expect(screen.getByRole('status')).toHaveTextContent(/you can continue without answering/i);
+    expect(verdict()).toHaveTextContent(/you can continue without answering/i);
     expect(screen.queryByText(/not quite/i)).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^check$/i })).toBeDisabled();
     for (const radio of optionRadios()) expect(radio).toBeEnabled();
